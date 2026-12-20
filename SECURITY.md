@@ -1,42 +1,17 @@
 # Security Policy
 
-## Reporting a vulnerability
+## Reporting a Vulnerability
 
-Please report security issues privately to the maintainer (do **not** open a
-public issue). You will get an acknowledgement within a few days.
+Please **do not** open a public GitHub issue for security vulnerabilities across `NeziaProject` repositories.
 
-## Secret-handling policy
+Report vulnerabilities privately via GitHub Security Advisories on the affected repository:
+- **Nezia Control Plane & Agent:** [NeziaProject/nezia/security/advisories/new](https://github.com/NeziaProject/nezia/security/advisories/new)
+- **Nezia Helper:** [NeziaProject/nezia-helper/security/advisories/new](https://github.com/NeziaProject/nezia-helper/security/advisories/new)
 
-Nezia follows a **templates-not-secrets** rule: the repository ships
-*placeholders and documentation*, never real credentials — not even encrypted
-ones.
+We aim to acknowledge reports within **48 hours** and coordinate disclosure once a fix is verified.
 
-- **Runtime secrets** (TOTP keys, Telegram bot tokens) are encrypted at rest
-  with `AES-256-GCM` using a host-local master key (`0600`). See
-  [docs/reference/configuration.md](docs/reference/configuration.md).
-- **CI/CD releases** use keyless Sigstore Cosign (OIDC) and GitHub SLSA Build
-  Provenance — zero long-lived signing keys stored in repository secrets.
-  the tree. Names and sources are documented in `docs/reference/configuration.md`.
-- **Never committed:** `.env`, SSH private keys, age private keys, API tokens.
-  Enforced by `.gitignore` **and** the `block-plaintext-secrets` pre-commit hook.
+## Security Principles
 
-### age / SOPS (optional, for maintainers)
-
-If you use SOPS to manage your own deployment secrets, keep the **private** age
-key outside the repo (`~/.config/sops/age/keys.txt`, mode `600`) — only the
-public recipient is ever shareable.
-
-## Going open-source — pre-publication checklist
-
-This repo is developed private-first and opened later. Before making it public:
-
-1. **Move maintainer secrets out of core** into a private deployment overlay:
-   `secrets/*.env` (SOPS), `.sops.yaml` (personal recipient), and the
-   environment-specific `deploy.yml` (private registry / NAS / SSH).
-2. **Scrub git history** with `git-filter-repo` (or start the public repo from a
-   squashed clean commit) — encrypted blobs and any past tokens must not ship in
-   history.
-3. **Add a secret scanner** (`gitleaks` / `trufflehog`) to `ci.yml` to catch
-   secrets in contributor PRs.
-4. **Verify** `git grep` and a fresh clone contain no real tokens, keys, hosts,
-   or chat ids — only `.example` placeholders.
+- **Zero-Exposure by Default:** Management panels stay off the public internet (local/VPN or encrypted SSH tunnel) unless explicitly opted in.
+- **Privilege Separation & Zero-Persistence:** `nezia serve` runs unprivileged (`User=nezia`) without server VPN private keys in SQLite; `nezia-helper` keeps SSH credentials strictly in RAM and wipes them on exit.
+- **Verifiable Supply Chain:** Every tagged release ships with SHA-256 `checksums.txt`, keyless Sigstore Cosign `.bundle` signatures, Syft SPDX SBOMs, and GitHub SLSA Build Provenance attestations.
